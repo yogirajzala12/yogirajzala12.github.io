@@ -2,146 +2,449 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f0819">
 <title>Love Counter</title>
 <style>
-  :root { --bg:#3b0f24; --ink:#ffeede; --soft:#f0bdb5; --heart:#ff6f61; --gold:#ffcf7a; --dim:#74334a; }
-  * { box-sizing:border-box; margin:0; }
-  body {
-    min-height:100vh; min-height:100svh; background:var(--bg); color:var(--ink); overflow-x:hidden;
-    font-family:Georgia,"Times New Roman",serif; text-align:center;
-    display:flex; justify-content:center; align-items:center; padding:24px 20px;
-    -webkit-tap-highlight-color:transparent; cursor:pointer;
+  :root {
+    --ink:#ffeede; --soft:#f0bdb5; --heart:#ff6f61; --gold:#ffcf7a; --dim:#74334a; --sheet:#2a0a1d;
+    --display:Didot,"Bodoni 72","Playfair Display","Noto Serif Display",Georgia,"Times New Roman",serif;
+    --glow:0;
   }
-  #sky { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
-  main { position:relative; width:100%; max-width:460px; }
-  h1 { font-weight:400; font-style:italic; font-size:clamp(1.7rem,7.5vw,2.3rem); }
-  svg { display:block; width:100%; overflow:visible; }
-  text { font-family:inherit; fill:var(--ink); text-anchor:middle; }
-  .wreath { max-width:350px; margin:12px auto 0; }
-  .on { fill:var(--heart); } .off { fill:var(--dim); }
-  .today { fill:var(--gold); }
-  .beat { animation:beat 1.4s ease-in-out infinite; }
-  @keyframes beat { 0%,40%,100% { transform:scale(1); } 20% { transform:scale(1.4); } }
-  .units { display:flex; justify-content:center; gap:14px; margin-top:12px; }
-  .units svg { width:92px; }
-  .trip { margin-top:18px; }
-  .ends { display:flex; justify-content:space-between; color:var(--soft); margin-top:4px; }
-  #note { margin-top:16px; font-size:1.1rem; line-height:1.5; }
-  @media (prefers-reduced-motion:reduce) { .beat { animation:none; } }
+  * { box-sizing:border-box; margin:0; }
+  html { background:#1f0819; }
+  body {
+    color:var(--ink); font-family:Georgia,"Times New Roman",serif; text-align:center;
+    overflow-x:hidden; overflow-x:clip; -webkit-tap-highlight-color:transparent;
+  }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  main { overflow-x:hidden; overflow-x:clip; }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:4px; border-radius:12px; }
+
+  /* The sky warms from night to sunrise as the wait runs out */
+  .sky { position:fixed; inset:0; z-index:-2; background:linear-gradient(var(--top,#1f0819),var(--mid,#3b0f24) 55%,var(--low,#5b1b35)); }
+  .sky::after { content:""; position:absolute; inset:40% -40% -30%; background:radial-gradient(closest-side,#ffb26b,#ff6f6188 45%,transparent); opacity:var(--glow); }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+  #sparks { position:fixed; inset:0; width:100%; height:100%; z-index:5; pointer-events:none; }
+
+  .hero { position:relative; min-height:100vh; min-height:100svh; max-width:480px; margin:auto; padding:22px 20px 30px;
+    display:flex; flex-direction:column; justify-content:space-evenly; align-items:center; gap:8px; }
+  h1 { font-weight:400; font-style:italic; font-size:clamp(1.8rem,8vw,2.5rem); line-height:1.15; text-wrap:balance; }
+  #sound { position:absolute; z-index:3; top:14px; right:12px; width:44px; height:44px; opacity:.75; }
+  #sound svg { width:22px; display:block; margin:auto; }
+  #sound .wave { display:none; } #sound[aria-pressed=true] .wave { display:inline; } #sound[aria-pressed=true] .mute { display:none; }
+
+  .stage { position:relative; width:min(80vw,42vh,380px); width:min(80vw,42svh,380px); aspect-ratio:1; }
+  .stage canvas { position:absolute; left:-30%; top:-30%; width:160%; height:160%; pointer-events:none; }
+  #heart { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; cursor:grab; border-radius:50%; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #heart:active { cursor:grabbing; }
+  .count { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; pointer-events:none; padding-bottom:5%; text-shadow:0 2px 18px #2a0a1dcc,0 0 4px #2a0a1d99; }
+  #days { font-family:var(--display); font-size:min(31vw,17vh,142px); line-height:.95; font-variant-numeric:lining-nums; }
+  #dayWord { font-style:italic; font-size:1.35rem; }
+  .flat canvas { display:none; }
+  .flat .count { background:center/100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-30 -30 60 60'%3E%3Cpath fill='%23a63a4e' d='M0 26C-46-6-26-36 0-14C26-36 46-6 0 26Z'/%3E%3C/svg%3E"); }
+
+  .units { display:flex; justify-content:center; gap:14px; }
+  .units svg { width:min(24vw,92px); display:block; overflow:visible; }
+  .units text { fill:var(--ink); text-anchor:middle; font-variant-numeric:lining-nums; }
+  .units .sweep { transition:stroke-dashoffset .5s; }
+
+  .trip { position:relative; width:100%; max-width:min(100%,62vh); }
+  .trip svg { display:block; width:100%; overflow:visible; }
+  .trip input { position:absolute; left:calc(5% - 26px); width:calc(90% + 52px); top:0; height:100%; margin:0; opacity:0; cursor:grab; -webkit-appearance:none; appearance:none; touch-action:pan-y; }
+  .trip input::-webkit-slider-runnable-track { height:100%; }
+  .trip input::-webkit-slider-thumb { -webkit-appearance:none; width:52px; height:100%; }
+  .trip input::-moz-range-thumb { width:52px; height:100%; border:0; }
+  .trip input:focus-visible + .halo, .trip:has(input:focus-visible) .halo { opacity:.5; }
+  .halo { opacity:.16; animation:halo 2.6s ease-in-out infinite; transform-origin:center; transform-box:fill-box; }
+  @keyframes halo { 50% { transform:scale(1.35); opacity:.3; } }
+  .ends { display:flex; justify-content:space-between; color:var(--ink); font-size:1rem; margin-top:14px; }
+  #note, .ends { text-shadow:0 1px 10px #2a0a1dcc; }
+  #note { font-size:1.08rem; line-height:1.45; min-height:2.9em; text-wrap:balance; }
+
+  .sheet { position:relative; background:var(--sheet); border-radius:32px 32px 0 0; padding:38px 16px calc(48px + env(safe-area-inset-bottom)); }
+  .sheet > * { max-width:440px; margin-left:auto; margin-right:auto; }
+  h2 { font-weight:400; font-style:italic; font-size:1.75rem; }
+  .sub { color:var(--soft); margin-top:8px; line-height:1.5; }
+  .week, .grid { display:grid; grid-template-columns:repeat(7,1fr); }
+  .week { margin-top:24px; color:var(--soft); font-size:.9rem; }
+  .grid { margin-top:4px; row-gap:4px; }
+  .day { position:relative; aspect-ratio:1; min-height:44px; width:100%; }
+  .day svg { width:88%; display:block; margin:auto; overflow:visible; transition:transform .35s cubic-bezier(.3,1.8,.5,1); }
+  .day path { fill:none; stroke:var(--dim); stroke-width:1.6; transition:fill .4s; }
+  .day text { font-size:12.5px; text-anchor:middle; fill:#c98f98; font-variant-numeric:lining-nums; }
+  .ready path { fill:#7d2f45; stroke:var(--heart); } .ready text { fill:var(--ink); }
+  .open path { fill:var(--heart); stroke:var(--heart); } .open text { fill:#3b0f24; }
+  .today path { stroke:var(--gold); stroke-width:2.4; } .today.open path { fill:var(--gold); }
+  .today:not(.open) svg { animation:beat 1.5s ease-in-out infinite; }
+  .day[aria-pressed=true] svg { transform:scale(1.2); }
+  .home path { fill:none; stroke:var(--gold); stroke-dasharray:2 2.4; } .home text { fill:var(--gold); }
+  .shake svg { animation:shake .4s; }
+  @keyframes beat { 0%,40%,100% { transform:scale(1); } 20% { transform:scale(1.16); } }
+  @keyframes shake { 20%,60% { transform:rotate(-10deg); } 40%,80% { transform:rotate(10deg); } }
+  .letter { margin-top:22px; min-height:148px; padding:22px 20px; border-radius:20px; background:#ffeede; color:#4a1530; display:flex; flex-direction:column; justify-content:center; gap:8px; }
+  .letter b { font-weight:400; font-style:italic; color:#a1333f; }
+  .letter p { font-size:1.2rem; line-height:1.45; text-wrap:balance; }
+  .letter.pop { animation:pop .5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform:perspective(700px) rotateX(-55deg) scale(.94); opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { *, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
-<canvas id="sky" aria-hidden="true"></canvas>
+<div class="sky"></div>
+<canvas id="stars" aria-hidden="true"></canvas>
+<canvas id="sparks" aria-hidden="true"></canvas>
+
 <main>
-  <h1 id="title">Until you're home</h1>
-  <svg class="wreath" viewBox="-170 -170 340 340">
-    <g id="ring"></g>
-    <text id="days" y="38" font-size="136">–</text>
-    <text id="dayWord" y="76" font-size="25" font-style="italic" style="fill:var(--soft)">days</text>
-  </svg>
-  <div class="units" id="units"></div>
-  <svg class="trip" viewBox="0 0 600 160" aria-hidden="true">
-    <path d="M30 145 Q300 -60 570 145" fill="none" stroke="var(--soft)" opacity=".6" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 13"/>
-    <path id="done" d="M30 145 Q300 -60 570 145" fill="none" stroke="var(--heart)" stroke-width="5" stroke-linecap="round"/>
-    <g id="plane"><path fill="var(--gold)" d="M34 0C34-5 26-6 18-6L8-6L-8-30L-16-30L-8-6L-22-6L-30-15L-36-15L-31 0L-36 15L-30 15L-22 6L-8 6L-16 30L-8 30L8 6L18 6C26 6 34 5 34 0Z"/></g>
-  </svg>
-  <div class="ends"><span>Goodbye</span><span>Hello again</span></div>
-  <p id="note"></p>
+  <section class="hero">
+    <button id="sound" aria-label="Sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/><path class="mute" d="M16 9.7l4.6 4.6M20.6 9.7L16 14.3"/></svg>
+    </button>
+    <h1 id="title">Until you're home</h1>
+    <div class="stage" id="stage">
+      <canvas id="gl" aria-hidden="true"></canvas>
+      <button id="heart" aria-label="Squeeze the heart"></button>
+      <div class="count"><span id="days">–</span><span id="dayWord">days</span></div>
+    </div>
+    <div class="units" id="units"></div>
+    <div class="trip">
+      <svg viewBox="0 0 600 160" aria-hidden="true">
+        <path d="M30 145Q300-60 570 145" fill="none" stroke="var(--ink)" opacity=".55" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 13"/>
+        <path id="done" fill="none" stroke="var(--heart)" stroke-width="5" stroke-linecap="round"/>
+        <g id="plane"><circle class="halo" r="46" fill="var(--gold)"/><path fill="var(--gold)" d="M34 0C34-5 26-6 18-6L8-6L-8-30L-16-30L-8-6L-22-6L-30-15L-36-15L-31 0L-36 15L-30 15L-22 6L-8 6L-16 30L-8 30L8 6L18 6C26 6 34 5 34 0Z"/></g>
+      </svg>
+      <input id="scrub" type="range" min="0" max="1" step="0.001" aria-label="Fly the plane through the wait">
+      <div class="ends"><span>Goodbye</span><span>Hello again</span></div>
+    </div>
+    <p id="note"></p>
+  </section>
+
+  <section class="sheet">
+    <h2>A heart for every night</h2>
+    <p class="sub">One unlocks each midnight. Tap to open it.</p>
+    <div class="week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+    <div class="grid" id="grid"></div>
+    <div class="letter" id="letter" aria-live="polite"><b id="when"></b><p id="msg"></p></div>
+  </section>
 </main>
+
 <script>
-  // Change these two dates to reuse the counter. -05:00 is Toronto winter time.
+  // ---------- Change these to make it yours ----------
+  // -05:00 is Toronto winter time.
   const LEFT = new Date("2026-12-19T14:25:00-05:00");
   const HOME = new Date("2027-01-17T08:50:00-05:00");
-  const DAY = 86400000, TOTAL = Math.ceil((HOME - LEFT) / DAY);
-  const HEART = "M0 18C-34-6-20-28 0-12C20-28 34-6 0 18Z";
-  const $ = id => document.getElementById(id);
+  const ZONE = "America/Toronto";
+  // One note per night apart, in order. Rewrite any of them in your own words.
+  const NOTES = [
+    "The first night is the longest one. It's already behind us.",
+    "Send me a photo of the sky where you are. I'll send mine back.",
+    "Tell me the smallest good thing that happened today.",
+    "Pick a song for us. We both press play at the same time.",
+    "What's the first thing you want to eat together when you're home?",
+    "Fall asleep on the phone with me tonight.",
+    "Send a voice note instead of a text. I miss how you say things.",
+    "Find our oldest photo together and tell me what you remember.",
+    "More than a week done. Look how well we're doing.",
+    "Describe your day using only emojis. I have to guess it.",
+    "What did you almost text me today, but didn't?",
+    "Wear something that reminds you of me, and send proof.",
+    "Last night of the year. You're my favourite part of it.",
+    "New year, same you and me. Tell me one thing you want us to do in it.",
+    "Halfway, right about now. From here it's all downhill to hello.",
+    "Same movie, same minute, two screens. You choose.",
+    "Tell me about a moment you wish I'd been there for.",
+    "Write my name somewhere and send me a picture of it.",
+    "What little habit of mine do you miss? Be honest.",
+    "Plan one perfect lazy Sunday for us, hour by hour.",
+    "Give me three words for how today felt.",
+    "Send me the last photo in your camera roll. No cheating.",
+    "One week to go. Start a list of everything we'll do first.",
+    "Tell me a secret, even a tiny one.",
+    "Cook the same meal as me tonight, wherever you are.",
+    "What will you say when you see me? Practise it.",
+    "Three more sleeps. I've started counting hours.",
+    "Pack the thing you always forget. I know you.",
+    "Last night apart. Sleep fast, I'll see you in the morning."
+  ];
+  // ---------------------------------------------------
+
+  const DAY = 86400000, $ = id => document.getElementById(id), R = Math.random;
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const HEART = "M0 18C-34-6-20-28 0-12C20-28 34-6 0 18Z";
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
+  const say = (d, o) => new Intl.DateTimeFormat("en-CA", {timeZone:ZONE, ...o}).format(d);
+  // Calendar day number in ZONE, so hearts unlock at midnight
+  const dayNo = d => Date.parse(new Intl.DateTimeFormat("en-CA", {timeZone:ZONE, year:"numeric", month:"2-digit", day:"2-digit"}).format(d)) / DAY;
+  const NIGHTS = dayNo(HOME) - dayNo(LEFT);
+  const nightDate = i => new Date((dayNo(LEFT) + i) * DAY + DAY * .7);
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
 
-  // One heart in the ring for every day of the wait
-  $("ring").innerHTML = Array.from({length:TOTAL}, (_, i) => {
-    const a = i / TOTAL * 360;
-    return `<g transform="rotate(${a}) translate(0 -145) scale(.56)"><path class="off" d="${HEART}"/></g>`;
-  }).join("");
-  const hearts = [...$("ring").querySelectorAll("path")];
+  // ---------- Sound (off until asked for) ----------
+  let ac = null, loud = false;
+  function tone(f, len, vol, type = "sine", to) {
+    if (!loud) return;
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(t + len);
+  }
+  const SCALE = [392, 440, 523, 587, 659, 784, 880, 1047];
+  const chime = i => { const f = SCALE[i % 8]; tone(f, 1.4, .13); tone(f * 2, .8, .04); };
+  const thump = () => tone(95, .28, .5, "sine", 42);
+  $("sound").onclick = () => {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { return; }
+    loud = !loud; $("sound").setAttribute("aria-pressed", loud); chime(4);
+  };
 
-  $("units").innerHTML = ["hours","minutes","seconds"].map(u =>
-    `<svg viewBox="-46 -40 92 100"><path d="${HEART}" transform="scale(1.9)" fill="none" stroke="var(--heart)" stroke-width="1.3"/>
-     <text id="${u}" y="5" font-size="26">0</text><text y="54" font-size="16" style="fill:var(--soft)">${u}</text></svg>`).join("");
+  // ---------- Counter ----------
+  $("units").innerHTML = [["hours",24],["minutes",60],["seconds",60]].map(([u, n]) =>
+    `<svg viewBox="-46 -40 92 98"><g transform="scale(1.9)" fill="none" stroke-width="1.5" stroke-linecap="round"><path d="${HEART}" stroke="var(--soft)" opacity=".35"/><path class="sweep" id="${u}Arc" pathLength="${n}" stroke-dasharray="${n}" d="${HEART}" stroke="var(--heart)"/></g>
+     <text id="${u}" y="5" font-size="27">0</text><text y="55" font-size="17">${u}</text></svg>`).join("");
 
-  const path = $("done"), len = path.getTotalLength();
-  let home = false;
-  function tick() {
-    const now = Date.now(), left = Math.max(0, HOME - now), s = Math.floor(left / 1000);
-    const p = Math.min(1, Math.max(0, (now - LEFT) / (HOME - LEFT)));
-    const a = path.getPointAtLength(Math.max(0, len * p - 1)), b = path.getPointAtLength(Math.min(len, len * p + 1));
-    const deg = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-    $("plane").setAttribute("transform", `translate(${b.x} ${b.y}) rotate(${deg})`);
-    path.style.strokeDasharray = `${len * p} ${len}`;
-    const past = left ? Math.max(0, Math.floor((now - LEFT) / DAY)) : TOTAL;
-    hearts.forEach((h, i) => h.setAttribute("class", i < past ? "on" : i === past ? "today beat" : "off"));
+  let peek = null, homeShown = false, fill = 0;          // peek: where the plane is being flown to, 0..1
+  const span = HOME - LEFT, real = () => clamp((Date.now() - LEFT) / span, 0, 1);
+  const SKY = [[[31,8,25],[59,15,36],[91,27,53]], [[42,12,44],[98,30,62],[150,54,68]], [[74,28,78],[158,58,82],[214,96,78]]];
+  function render() {
+    const p = peek ?? real(), t = peek === null ? Date.now() : +LEFT + span * p;
+    const left = Math.max(0, HOME - t), s = Math.floor(left / 1000), d = Math.floor(s / 86400);
+    // The curve's x is linear in p, so the plane sits right under your finger
+    const cx = mix(30, 300, p), cy = mix(145, -60, p), ex = mix(300, 570, p), ey = mix(-60, 145, p);
+    const px = mix(cx, ex, p), py = mix(cy, ey, p);
+    $("done").setAttribute("d", `M30 145Q${cx} ${cy} ${px} ${py}`);
+    $("plane").setAttribute("transform", `translate(${px} ${py}) rotate(${Math.atan2(ey - cy, ex - cx) * 180 / Math.PI})`);
+    const k = p * 2, i = Math.min(1, Math.floor(k));
+    ["top","mid","low"].forEach((n, j) => document.documentElement.style.setProperty("--" + n, `rgb(${SKY[i][j].map((v, c) => Math.round(mix(v, SKY[i+1][j][c], k - i)))})`));
+    document.documentElement.style.setProperty("--glow", (p * p * .5).toFixed(3));
+    fill = p;
 
-    const d = Math.floor(s / 86400);
-    $("days").textContent = d;
-    $("dayWord").textContent = d === 1 ? "day" : "days";
-    $("hours").textContent = Math.floor(s / 3600) % 24;
-    $("minutes").textContent = Math.floor(s / 60) % 60;
-    $("seconds").textContent = s % 60;
-    if (left) {
-      $("note").textContent = `${Math.floor(p * 100)}% of the wait is already behind us.`;
-    } else {
-      home = true;
+    const vals = {hours:Math.floor(s / 3600) % 24, minutes:Math.floor(s / 60) % 60, seconds:s % 60};
+    for (const u in vals) { $(u).textContent = vals[u]; $(u + "Arc").style.strokeDashoffset = (u === "hours" ? 24 : 60) - vals[u]; }
+    homeShown = left === 0;
+    $("days").textContent = d; $("dayWord").textContent = homeShown ? "days apart" : d === 1 ? "day" : "days";
+    $("units").style.visibility = homeShown ? "hidden" : "";
+    if (homeShown) {
       $("title").textContent = "The wait is over";
-      $("dayWord").textContent = "days apart";
-      $("units").style.display = "none";
       $("note").textContent = "Welcome home, my love.";
+    } else if (peek !== null) {
+      $("title").textContent = say(t, {weekday:"long", month:"long", day:"numeric"});
+      $("note").textContent = t < Date.now() ? "We already made it through this one." : "Still ahead of us, but look how the sky changes.";
+    } else {
+      $("title").textContent = "Until you're home";
+      $("note").textContent = `Our heart is ${Math.floor(p * 100)}% full. Squeeze it, or fly the plane home.`;
     }
   }
 
-  // Night sky: twinkling stars, drifting hearts, and a burst wherever you tap
-  const c = $("sky"), x = c.getContext("2d"), shape = new Path2D(HEART), R = Math.random;
-  const star = new Path2D("M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z");
-  const colors = ["#ff6f61", "#ffcf7a", "#f0bdb5"];
-  let W, H, stars = [], floats = [], sparks = [];
-  function size() {
-    const r = Math.min(2, devicePixelRatio || 1);
-    W = innerWidth; H = innerHeight; c.width = W * r; c.height = H * r; x.setTransform(r, 0, 0, r, 0, 0);
-    stars = Array.from({length:Math.min(90, W * H / 6500)}, () => ({x:R()*W, y:R()*H, s:.12+R()*.45, t:R()*6.3}));
-    if (calm) draw(0);
+  // Fly the plane; let go and it glides back to today
+  const scrub = $("scrub"); let held = false, back = 0, gliding = 0, wasHome = false;
+  function glide() {
+    cancelAnimationFrame(gliding);
+    if (peek === null) return;
+    if (calm) { peek = null; render(); scrub.value = real(); return; }
+    const from = peek, t0 = performance.now();
+    (function step(t) {
+      const k = clamp((t - t0) / 1100, 0, 1), e = 1 - Math.pow(1 - k, 3);
+      peek = k < 1 ? mix(from, real(), e) : null; scrub.value = peek ?? real(); render();
+      if (k < 1) gliding = requestAnimationFrame(step);
+    })(t0);
   }
-  function put(shp, px, py, s, rot, color, alpha) {
-    x.save(); x.translate(px, py); x.rotate(rot); x.scale(s, s);
-    x.globalAlpha = Math.max(0, alpha); x.fillStyle = color; x.fill(shp); x.restore();
-  }
-  function burst(px, py) {
-    for (let i = 0; i < 18; i++) {
-      const a = R() * 6.3, v = 1 + R() * 4;
-      sparks.push({x:px, y:py, vx:Math.cos(a)*v, vy:Math.sin(a)*v-2, s:.2+R()*.4, life:1, c:colors[i%3], h:i%3});
+  scrub.value = real();
+  scrub.oninput = () => {
+    cancelAnimationFrame(gliding); clearTimeout(back); peek = +scrub.value; render();
+    if (homeShown && !wasHome) { buzz([30, 60, 80]); [0,2,4,5].forEach((n, i) => setTimeout(chime, i * 130, n)); for (let i = 0; i < 4; i++) setTimeout(firework, i * 220); }
+    wasHome = homeShown;
+    if (!held) back = setTimeout(glide, 2500);
+  };
+  scrub.onpointerdown = () => { held = true; clearTimeout(back); };
+  for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => { if (held) { held = false; clearTimeout(back); back = setTimeout(glide, homeShown ? 3200 : 700); } });
+
+  // ---------- The heart: thousands of points in 3D ----------
+  let yaw = .35, pitch = 0, spin = 0, boom = 0, boomV = 0, pressed = 0, beat = 0;
+  const N = 5200;
+  function heartPoints() {
+    const f = (x, y, z) => { const a = x*x + 2.25*z*z + y*y - 1; return a*a*a - x*x*y*y*y - .1125*z*z*y*y*y; };
+    const out = new Float32Array(N * 7);
+    for (let n = 0; n < N; n++) {
+      const u = R() * 2 - 1, a = R() * 6.2832, q = Math.sqrt(1 - u*u), dx = q * Math.cos(a), dy = u, dz = q * Math.sin(a);
+      let hi = 1.5; while (hi > .1 && f(dx*hi, dy*hi, dz*hi) > 0) hi -= .03;
+      const r = hi + .02 - (R() < .3 ? R() * .25 : R() * .03);
+      out.set([dx*r, dy*r, dz*r, R(), R(), R(), R()], n * 7);
     }
-    if (sparks.length > 300) sparks.splice(0, sparks.length - 300);
+    return out;
   }
-  function draw(t) {
-    x.clearRect(0, 0, W, H);
-    for (const s of stars) put(star, s.x, s.y, s.s, 0, "#ffeede", .35 + .3 * Math.sin(t / 900 + s.t));
-    for (const f of floats) put(shape, f.x + Math.sin(t / 1300 + f.t) * 16, f.y, f.s, Math.sin(t / 1700 + f.t) * .3, f.c, .3 * Math.min(1, f.y / (H * .4)));
-    for (const k of sparks) put(k.h ? shape : star, k.x, k.y, k.h ? k.s : k.s * 2, 0, k.c, k.life);
+  const cv = $("gl"), gl = cv.getContext("webgl", {alpha:true, antialias:false}); let U = null;
+  function setupGL() {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, `
+      attribute vec3 p; attribute vec4 r; uniform float t,fill,boom,beat,yaw,pitch,px; varying vec4 col;
+      void main(){
+        vec3 q=p*(1.+beat*.09);
+        q+=normalize(p+(r.xyz-.5)*1.3)*boom*(.25+r.w*1.3);
+        q+=.012*sin(t*1.5+r.xyz*30.);
+        float c=cos(yaw),s=sin(yaw); q.xz=mat2(c,-s,s,c)*q.xz;
+        c=cos(pitch);s=sin(pitch); q.yz=mat2(c,s,-s,c)*q.yz;
+        float w=3.4/(3.4-q.z);
+        gl_Position=vec4(q.x*w*.5,(q.y-.08)*w*.5,0.,1.);
+        float level=mix(-1.1,1.3,fill)+.05*sin(p.x*5.+t*2.2)+.03*sin(p.z*7.-t*1.7);
+        float lit=smoothstep(.03,-.03,p.y-level), line=lit*smoothstep(.22,0.,level-p.y);
+        vec3 hue=mix(vec3(.8,.42,.56),mix(vec3(1.,.36,.36),vec3(1.,.5,.42),r.x),lit);
+        hue=mix(hue,vec3(1.,.83,.5),max(line,step(.93,r.y)*lit));
+        float mid=smoothstep(.1,.62,length(q.xy*vec2(.85,1.25)));
+        float tw=.72+.28*sin(t*3.+r.z*40.);
+        float a=mix(.55,.95,lit)*tw*mix(.22,1.,mid)*smoothstep(-1.1,.7,q.z+.35);
+        col=vec4(hue,a);
+        gl_PointSize=px*w*(1.3+r.w*r.w*3.4)*(1.+.5*line);
+      }`));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `
+      precision mediump float; varying vec4 col;
+      void main(){ float d=length(gl_PointCoord-.5)*2.; float a=col.a*smoothstep(1.,.25,d); gl_FragColor=vec4(col.rgb*a,a*.6); }`));
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw 0;
+    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, heartPoints(), gl.STATIC_DRAW);
+    for (const [n, size, off] of [["p",3,0],["r",4,12]]) { const l = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 28, off); }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    U = {}; for (const n of ["t","fill","boom","beat","yaw","pitch","px"]) U[n] = gl.getUniformLocation(pr, n);
+  }
+  try { setupGL(); } catch { U = null; $("stage").classList.add("flat"); }
+  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); U = null; $("stage").classList.add("flat"); });
+  cv.addEventListener("webglcontextrestored", () => { try { setupGL(); $("stage").classList.remove("flat"); } catch {} });
+  function drawHeart(t) {
+    if (!U) return;
+    gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT);
+    const v = {t:t / 1000 % 1000, fill, boom, beat, yaw, pitch, px:cv.width / 560};
+    for (const n in v) gl.uniform1f(U[n], v[n]);
+    gl.drawArrays(gl.POINTS, 0, N);
+  }
+
+  // Drag to spin. Press to squeeze, let go to burst.
+  const hb = $("heart"); let lx = 0, ly = 0, moved = 0;
+  const pop = power => {
+    boomV = .035 + power * .11; thump(); setTimeout(thump, 170); buzz(20 + power * 50);
+    const b = hb.getBoundingClientRect(); burst(b.left + b.width / 2, b.top + b.height / 2, 14 + power * 50, 1 + power);
+    if (calm) boomV = 0;
+  };
+  hb.onpointerdown = e => { pressed = performance.now(); moved = 0; lx = e.clientX; ly = e.clientY; hb.setPointerCapture(e.pointerId); buzz(8); };
+  hb.onpointermove = e => {
+    if (!pressed) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    yaw += dx * .011; spin = dx * .011; pitch = clamp(pitch + dy * .006, -.6, .6);
+    if (calm) drawHeart(0);
+  };
+  hb.onpointerup = () => { if (pressed && moved < 14) pop(clamp((performance.now() - pressed) / 1200, 0, 1)); pressed = 0; };
+  hb.onpointercancel = () => { pressed = 0; };
+  hb.onclick = e => { if (e.detail === 0) pop(.4); };   // keyboard
+  hb.oncontextmenu = e => e.preventDefault();
+
+  // ---------- Sky, sparks, fireworks ----------
+  const sc = $("stars"), sx = sc.getContext("2d"), kc = $("sparks"), kx = kc.getContext("2d");
+  const heartP = new Path2D(HEART), starP = new Path2D("M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z");
+  const colors = ["#ff6f61","#ffcf7a","#f0bdb5"];
+  let W = 0, H = 0, stars = [], floats = [], sparks = [], shoot = null, tiltX = 0, tiltY = 0, vx = 0, vy = 0, clean = true;
+  function size() {
+    const r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+    if (w !== W || Math.abs(h - H) > 120) stars = Array.from({length:Math.min(170, w * h / 3600)}, () => ({x:R(), y:R(), z:.25 + R() * .75, t:R() * 6.3}));
+    W = w; H = h;
+    for (const [c, x] of [[sc,sx],[kc,kx]]) { c.width = W * r; c.height = H * r; x.setTransform(r, 0, 0, r, 0, 0); }
+    const g = Math.round(cv.clientWidth * r); if (g) cv.width = cv.height = g;
+    if (calm) { drawSky(0); drawHeart(0); }
+  }
+  function put(x, shp, px, py, s, rot, color, alpha) {
+    x.save(); x.translate(px, py); x.rotate(rot); x.scale(s, s); x.globalAlpha = clamp(alpha, 0, 1); x.fillStyle = color; x.fill(shp); x.restore();
+  }
+  function burst(px, py, n = 16, pow = 1) {
+    if (calm) return;
+    for (let i = 0; i < n; i++) { const a = R() * 6.3, v = (1 + R() * 4.5) * pow; sparks.push({x:px, y:py, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 1.5, s:.2 + R()*.45, life:1, c:colors[i%3], h:i%3, r:R()*.8-.4}); }
+    if (sparks.length > 420) sparks.splice(0, sparks.length - 420);
+  }
+  function firework() {                                   // heart-shaped
+    if (calm) return;
+    const px = W * (.15 + R() * .7), py = H * (.12 + R() * .4), c = colors[Math.floor(R() * 3)], k = .16 + R() * .12;
+    for (let i = 0; i < 44; i++) { const a = i / 44 * 6.2832, s = Math.sin(a); sparks.push({x:px, y:py, vx:16*s*s*s*k, vy:-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*k, s:.24, life:1, c, h:1, r:0, slow:1}); }
+  }
+  function drawSky(t) {
+    sx.clearRect(0, 0, W, H);
+    const fade = 1 - fill * .6, sy = scrollY;
+    for (const s of stars) {
+      const px = ((s.x * W + vx * s.z * 26) % W + W) % W, py = ((s.y * H + vy * s.z * 26 - sy * s.z * .25) % H + H) % H;
+      put(sx, starP, px, py, .1 + s.z * .42, 0, "#ffeede", (.38 + .32 * Math.sin(t / 900 + s.t)) * fade);
+    }
+    for (const f of floats) put(sx, heartP, f.x + Math.sin(t / 1300 + f.t) * 16, f.y, f.s, Math.sin(t / 1700 + f.t) * .3, f.c, .28 * Math.min(1, f.y / (H * .4)));
+    if (shoot) {
+      const g = sx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14); g.addColorStop(0, "#ffeede"); g.addColorStop(1, "#ffeede00");
+      sx.globalAlpha = clamp(shoot.life, 0, 1); sx.strokeStyle = g; sx.lineWidth = 2; sx.beginPath(); sx.moveTo(shoot.x, shoot.y); sx.lineTo(shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14); sx.stroke(); sx.globalAlpha = 1;
+    }
   }
   let last = 0;
   function frame(t) {
-    const dt = Math.min(3, (t - last) / 16.7); last = t;
-    if (floats.length < 16 && R() < .03 * dt) floats.push({x:R()*W, y:H+20, s:.25+R()*.5, v:.3+R()*.5, t:R()*6.3, c:colors[Math.floor(R()*3)]});
-    floats.forEach(f => f.y -= f.v * dt); floats = floats.filter(f => f.y > 0);
-    sparks.forEach(k => { k.x += k.vx*dt; k.y += k.vy*dt; k.vy += .07*dt; k.life -= .015*dt; }); sparks = sparks.filter(k => k.life > 0);
-    if (home && R() < .025 * dt) burst(R() * W, R() * H * .6);
-    draw(t); requestAnimationFrame(frame);
-  }
-  addEventListener("resize", size); size();
-  tick(); setInterval(tick, 1000);
-  if (!calm) {
-    addEventListener("pointerdown", e => burst(e.clientX, e.clientY));
+    const dt = clamp((t - last) / 16.7, .2, 3); last = t;
+    // lub-dub
+    const b = t % 1400 / 1400, thud = (c, w) => Math.exp(-((b - c) ** 2) / w); beat = thud(.12, .0016) + .6 * thud(.3, .002);
+    if (!pressed) { spin *= Math.pow(.95, dt); yaw += spin * dt; pitch *= Math.pow(.97, dt); if (Math.abs(spin) < .004) yaw = mix(yaw, Math.round(yaw / 6.2832) * 6.2832 + .42 * Math.sin(t / 2600), .02 * dt); }
+    const goal = pressed && moved < 14 ? -.32 * clamp((t - pressed) / 900, 0, 1) : 0;
+    boomV += (goal - boom) * .012 * dt; boomV *= Math.pow(.9, dt); boom += boomV * dt;
+    vx += (tiltX - vx) * .05 * dt; vy += (tiltY - vy) * .05 * dt;
+
+    if (floats.length < 14 && R() < .025 * dt) floats.push({x:R()*W, y:H+20, s:.25+R()*.5, v:.3+R()*.5, t:R()*6.3, c:colors[Math.floor(R()*3)]});
+    for (const f of floats) f.y -= f.v * dt; floats = floats.filter(f => f.y > 0);
+    if (!shoot && R() < .003 * dt) shoot = {x:R()*W*.6, y:R()*H*.3, vx:7+R()*4, vy:2.5+R()*2, life:1};
+    if (shoot) { shoot.x += shoot.vx*dt; shoot.y += shoot.vy*dt; shoot.life -= .018*dt; if (shoot.life <= 0) shoot = null; }
+    if (homeShown && R() < .03 * dt) firework();
+    drawSky(t);
+    if (scrollY < innerHeight) drawHeart(t);
+
+    if (sparks.length || !clean) {
+      kx.clearRect(0, 0, W, H); clean = !sparks.length;
+      for (const k of sparks) { k.x += k.vx*dt; k.y += k.vy*dt; k.vy += (k.slow ? .02 : .07)*dt; if (k.slow) { k.vx *= Math.pow(.975, dt); k.vy *= Math.pow(.975, dt); } k.life -= .014*dt; put(kx, k.h ? heartP : starP, k.x, k.y, k.h ? k.s : k.s*2, k.r, k.c, k.life); }
+      sparks = sparks.filter(k => k.life > 0);
+    }
     requestAnimationFrame(frame);
   }
+  addEventListener("pointermove", e => {
+    tiltX = e.clientX / W * 2 - 1; tiltY = e.clientY / H * 2 - 1;
+    if (e.buttons && !calm && R() < .4) sparks.push({x:e.clientX, y:e.clientY, vx:R()-.5, vy:-R(), s:.15+R()*.25, life:.8, c:colors[Math.floor(R()*3)], h:1, r:R()-.5});
+  });
+  addEventListener("pointerdown", e => { if (!e.target.closest("button,input")) burst(e.clientX, e.clientY); });
+  addEventListener("deviceorientation", e => { if (e.gamma !== null) { tiltX = clamp(e.gamma / 30, -1, 1); tiltY = clamp((e.beta - 45) / 30, -1, 1); } });
+
+  // ---------- A heart for every night ----------
+  const KEY = "lovecounter-opened"; let opened = new Set(), todayIdx = -2, picked = -1;
+  try { opened = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
+  const icon = n => `<svg viewBox="-22 -23 44 44" aria-hidden="true"><path d="${HEART}" transform="translate(0 2) scale(.96)"/><text y="1.5">${n}</text></svg>`;
+  const long = {weekday:"long", month:"long", day:"numeric"};
+  $("grid").innerHTML = Array.from({length:NIGHTS + 1}, (_, i) => {
+    const d = nightDate(i), col = i ? "" : ` style="grid-column:${new Date((dayNo(LEFT)) * DAY).getUTCDay() + 1}"`;
+    return `<button class="day" data-i="${i}"${col}>${icon(say(d, {day:"numeric"}).replace(/\D/g, ""))}</button>`;
+  }).join("");
+  const cells = [...$("grid").children];
+  function paint() {
+    todayIdx = dayNo(new Date()) - dayNo(LEFT);
+    cells.forEach((c, i) => {
+      const ready = i <= todayIdx, open = ready && opened.has(i), end = i === NIGHTS;
+      c.className = "day" + (end ? " home" : "") + (ready ? open ? " open" : " ready" : "") + (i === todayIdx ? " today" : "");
+      c.setAttribute("aria-label", say(nightDate(i), long) + (end ? ", home" : ready ? open ? ", opened" : ", ready to open" : ", locked"));
+      c.setAttribute("aria-pressed", i === picked);
+    });
+  }
+  function letter(when, msg) { $("when").textContent = when; $("msg").textContent = msg; const l = $("letter"); l.classList.remove("pop"); void l.offsetWidth; l.classList.add("pop"); }
+  $("grid").onclick = e => {
+    const c = e.target.closest(".day"); if (!c) return;
+    const i = +c.dataset.i, d = say(nightDate(i), long), b = c.getBoundingClientRect(), wait = i - todayIdx;
+    if (wait > 0) {
+      picked = -1; paint(); c.classList.add("shake"); setTimeout(() => c.classList.remove("shake"), 400); buzz(12); tone(150, .15, .15);
+      return letter(d, i === NIGHTS ? `This is the day. ${wait} more ${wait === 1 ? "sleep" : "sleeps"}.` : wait === 1 ? "Still sealed. It opens at midnight." : `Still sealed. It opens in ${wait} days.`);
+    }
+    const fresh = !opened.has(i); opened.add(i); picked = i; try { localStorage.setItem(KEY, JSON.stringify([...opened])); } catch {}
+    paint(); chime(i); buzz(15); if (fresh) burst(b.left + b.width / 2, b.top + b.height / 2, 22);
+    letter(d, i === NIGHTS ? "You're home. No more counting." : NOTES[i] || "Thinking of you tonight.");
+  };
+  paint();
+  const waiting = cells.filter((c, i) => i <= todayIdx && !opened.has(i)).length;
+  $("when").textContent = todayIdx < 0 ? "Soon" : say(new Date(), long);
+  $("msg").textContent = todayIdx < 0 ? "The first heart opens the day you leave." : waiting ? `${waiting} ${waiting === 1 ? "heart is" : "hearts are"} waiting to be opened. Today's is the gold one.` : "All caught up. Tap any heart to read it again.";
+
+  addEventListener("resize", size); size(); render();
+  setInterval(() => { if (peek === null) { render(); if (!held) scrub.value = real(); } if (dayNo(new Date()) - dayNo(LEFT) !== todayIdx) paint(); }, 1000);
+  if (!calm) requestAnimationFrame(frame);
 </script>
 </body>
 </html>
