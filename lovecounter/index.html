@@ -122,7 +122,7 @@
 
   <section class="sheet">
     <h2>A heart for every night</h2>
-    <p class="sub">One unlocks each midnight. Tap to open it.</p>
+    <p class="sub">My reply to your letter, one night at a time. A new heart unlocks each midnight.</p>
     <div class="week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
     <div class="grid" id="grid"></div>
     <div class="letter" id="letter" aria-live="polite"><b id="when"></b><p id="msg"></p></div>
@@ -135,37 +135,37 @@
   const LEFT = new Date("2026-12-19T14:25:00-05:00");
   const HOME = new Date("2027-01-17T08:50:00-05:00");
   const ZONE = "America/Toronto";
-  // One note per night apart, in order. Rewrite any of them in your own words.
+  // A reply to her letter, one note per night apart, in order.
   const NOTES = [
-    "The first night is the longest one. It's already behind us.",
-    "Send me a photo of the sky where you are. I'll send mine back.",
-    "Tell me the smallest good thing that happened today.",
-    "Pick a song for us. We both press play at the same time.",
-    "What's the first thing you want to eat together when you're home?",
-    "Fall asleep on the phone with me tonight.",
-    "Send a voice note instead of a text. I miss how you say things.",
-    "Find our oldest photo together and tell me what you remember.",
-    "More than a week done. Look how well we're doing.",
-    "Describe your day using only emojis. I have to guess it.",
-    "What did you almost text me today, but didn't?",
-    "Wear something that reminds you of me, and send proof.",
-    "Last night of the year. You're my favourite part of it.",
-    "New year, same you and me. Tell me one thing you want us to do in it.",
-    "Halfway, right about now. From here it's all downhill to hello.",
-    "Same movie, same minute, two screens. You choose.",
-    "Tell me about a moment you wish I'd been there for.",
-    "Write my name somewhere and send me a picture of it.",
-    "What little habit of mine do you miss? Be honest.",
-    "Plan one perfect lazy Sunday for us, hour by hour.",
-    "Give me three words for how today felt.",
-    "Send me the last photo in your camera roll. No cheating.",
-    "One week to go. Start a list of everything we'll do first.",
-    "Tell me a secret, even a tiny one.",
-    "Cook the same meal as me tonight, wherever you are.",
-    "What will you say when you see me? Practise it.",
-    "Three more sleeps. I've started counting hours.",
-    "Pack the thing you always forget. I know you.",
-    "Last night apart. Sleep fast, I'll see you in the morning."
+    "I read your letter. Then I read it again, slower. You wrote me one, so I'm writing back, one night at a time.",
+    "Five years, and you say you're still falling in love in all the little ways. Me too. Mostly when you're not even trying.",
+    "You said I don't realise how lucky you feel. I don't think you realise I've been thinking the same thing about you.",
+    "You called me one of the kindest people you've ever known. You make it very easy to be kind.",
+    "You said you notice all of it, even when you don't say it enough. You just did, and I'm keeping it.",
+    "On the days you don't feel safe, loved or beautiful, borrow my eyes. You are all three, every single day.",
+    "Merry Christmas, my love. You wished you could be here to celebrate. Save it all up. We'll do our own when you're home.",
+    "You can put your guard down with me. Always. That little girl who knows she's loved? She's right.",
+    "Silly, annoying, dramatic, emotional, ridiculous. You listed them like flaws. That's my favourite list.",
+    "Please don't be sorry for being late. I'd wait for you any day. I'm literally counting the seconds right now.",
+    "I forgive you, my corporate karmchari. I do have some complaints for the corporate, though.",
+    "You said our home is the only place you want to be. It's still here, and so am I. It's just far too quiet.",
+    "No New Year's kiss tonight, so you owe me one. I'm charging interest.",
+    "Happy New Year, my love. Here's to year six of us, and to every one after it.",
+    "Halfway. You said you'd be back before we know it, and I'm starting to believe you.",
+    "I miss waking up next to you too. The other side of the bed has no sense of humour at all.",
+    "Nobody here gets our very questionable jokes. I'm saving them all up for you.",
+    "You said you'd miss the ordinary things. Same. I'd trade any big plan for you walking through the door on a normal evening.",
+    "Millions of kisses, you said. I've done the maths. We're falling behind, and we'll have to catch up.",
+    "It's funny how the everyday things become the biggest ones. Yes, even the one you put in brackets. Lol.",
+    "You said you left your heart with me. So cheesy. I'm taking very good care of it.",
+    "You called me your safe place and your biggest comfort. You're mine. I don't say it enough either.",
+    "One week to go. You make the most ordinary days feel special, and I'm about to get them all back.",
+    "You hoped I feel half as loved, cherished and handsome as you try to make me feel. I do. All of it, not half.",
+    "Thank you for loving me the way you do. I never want to get used to it.",
+    "Eat properly and FaceTime every day, you said. Same rules for you. Call me tonight. (EVERY DAY.)",
+    "Three more sleeps. To our ridiculous jokes, little adventures, quiet evenings and endless laughter. Come back and let's continue.",
+    "You love me more than you can put into words. I've used twenty-eight nights of them, and I'm still not close either.",
+    "Last night apart. You promised to come back ready to bother me all over again. I'm ready. Come home."
   ];
   // ---------------------------------------------------
 
@@ -407,7 +407,7 @@
   addEventListener("deviceorientation", e => { if (e.gamma !== null) { tiltX = clamp(e.gamma / 30, -1, 1); tiltY = clamp((e.beta - 45) / 30, -1, 1); } });
 
   // ---------- A heart for every night ----------
-  const KEY = "lovecounter-opened"; let opened = new Set(), todayIdx = -2, picked = -1;
+  const KEY = "lovecounter-letter"; let opened = new Set(), todayIdx = -2, picked = -1;
   try { opened = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
   const icon = n => `<svg viewBox="-22 -23 44 44" aria-hidden="true"><path d="${HEART}" transform="translate(0 2) scale(.96)"/><text y="1.5">${n}</text></svg>`;
   const long = {weekday:"long", month:"long", day:"numeric"};
@@ -435,7 +435,7 @@
     }
     const fresh = !opened.has(i); opened.add(i); picked = i; try { localStorage.setItem(KEY, JSON.stringify([...opened])); } catch {}
     paint(); chime(i); buzz(15); if (fresh) burst(b.left + b.width / 2, b.top + b.height / 2, 22);
-    letter(d, i === NIGHTS ? "You're home. No more counting." : NOTES[i] || "Thinking of you tonight.");
+    letter(d, i === NIGHTS ? "You're home. Now bother me all over again, for the rest of our lives." : NOTES[i] || "Thinking of you tonight.");
   };
   paint();
   const waiting = cells.filter((c, i) => i <= todayIdx && !opened.has(i)).length;
